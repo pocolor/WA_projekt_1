@@ -1,0 +1,197 @@
+openapi: 3.1.0
+info:
+  title: Projekt א – Hlášení divokých pokémonů
+  version: 1.0.0
+  description: |
+    REST API pro hlášení nalezených pokémonů. Nové (ne duplicitní) hlášení se rozešle
+    všem odběratelům jako podepsaný webhook `pokemon.nalezen` (viz sekce `webhooks`).
+    Kontrakt s Projektem ב je v `kontrakt.md`.
+servers:
+  - url: http://localhost:3001
+security: []  # API zatím nemá autentizaci
+
+paths:
+  /api/hlaseni:
+    get:
+      summary: Seznam všech hlášení
+      responses:
+        '200':
+          description: Všechna hlášení od nejstaršího
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Pokemon' }
+    post:
+      summary: Nahlásit nalezeného pokémona
+      description: |
+        Když už existuje hlášení se stejným popisem do 100 m, které je mladší než 60 minut,
+        jde o duplicitu (409). Jiného pokémona na stejném místě nahlásit jde.
+        Jinak se hlášení uloží a na pozadí se rozešle webhook všem odběratelům.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoveHlaseni' }
+            example: { lat: 50.0815, lng: 14.428, popis: Pikachu u lavičky }
+      responses:
+        '201':
+          description: Uloženo, webhook se rozesílá
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hlaseni: { $ref: '#/components/schemas/Pokemon' }
+                  idUdalosti: { type: string, example: evt_3f1c2a0e-... }
+                  pocetOdberatelu: { type: integer, example: 1 }
+        '400': { $ref: '#/components/responses/Chyba400' }
+        '409':
+          description: Duplicita – stejného pokémona už někdo nahlásil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Chyba' }
+              example:
+                chyba: { kod: DUPLICITA, zprava: Tohohle pokémona už někdo nahlásil (stejný popis do 100 m za poslední hodinu)., existujiciId: p2 }
+
+  /api/odberatele:
+    get:
+      summary: Seznam odběratelů webhooků (bez tajemství)
+      responses:
+        '200':
+          description: Odběratelé
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Odberatel' }
+    post:
+      summary: Přihlásit odběratele webhooků
+      description: Stejná `url` se nepřidá dvakrát, jen se přepíše tajemství (vrací 200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, tajemstvi]
+              properties:
+                url: { type: string, format: uri, example: 'http://localhost:3002/webhook/pokemoni' }
+                tajemstvi: { type: string, minLength: 8, description: Klíč pro HMAC podpis webhooků }
+      responses:
+        '201':
+          description: Nový odběratel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Odberatel' }
+        '200':
+          description: Adresa už byla přihlášená, tajemství přepsáno
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Odberatel' }
+        '400': { $ref: '#/components/responses/Chyba400' }
+
+  /api/odberatele/{id}:
+    delete:
+      summary: Odhlásit odběratele
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, example: o1 } }
+      responses:
+        '204': { description: Odhlášeno }
+        '404':
+          description: Odběratel neexistuje
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Chyba' }
+
+  /api/historie:
+    get:
+      summary: Historie pokusů o doručení webhooků
+      responses:
+        '200':
+          description: Každý pokus je jeden záznam
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Pokus' }
+
+webhooks:
+  pokemon.nalezen:
+    post:
+      summary: Nový pokémon (Alpha → odběratel)
+      description: |
+        Posílá se na `url` každého odběratele. Hlavička `X-Pokemoni-Podpis` obsahuje
+        `sha256=` + HMAC-SHA256 z přesného těla požadavku (klíč = `tajemstvi` odběratele, výstup hex).
+        Odběratel má odpovědět 2xx do 5 s. Při 5xx, timeoutu nebo nedostupnosti se doručení
+        opakuje (celkem 3 pokusy, čekání 2 s a 4 s). Při 4xx se neopakuje.
+      parameters:
+        - { name: X-Pokemoni-Udalost, in: header, required: true, schema: { type: string, const: pokemon.nalezen } }
+        - { name: X-Pokemoni-Podpis, in: header, required: true, schema: { type: string, example: 'sha256=9f86d081884c7d65...' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idUdalosti, udalost, cas, pokemon]
+              properties:
+                idUdalosti: { type: string, description: 'Jedinečné id události, podle něj odběratel pozná duplicitu' }
+                udalost: { type: string, const: pokemon.nalezen }
+                cas: { type: string, format: date-time }
+                pokemon: { $ref: '#/components/schemas/Pokemon' }
+      responses:
+        '200': { description: Přijato (i když jde o už přijatou událost) }
+        '400': { description: Neplatná data – neopakuje se }
+        '401': { description: Neplatný podpis – neopakuje se }
+
+components:
+  schemas:
+    NoveHlaseni:
+      type: object
+      required: [lat, lng, popis]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        popis: { type: string, minLength: 3, maxLength: 200 }
+    Pokemon:
+      type: object
+      properties:
+        id: { type: string, example: p1 }
+        lat: { type: number, example: 50.0815 }
+        lng: { type: number, example: 14.428 }
+        popis: { type: string, example: Pikachu u lavičky }
+        cas: { type: string, format: date-time }
+    Odberatel:
+      type: object
+      properties:
+        id: { type: string, example: o1 }
+        url: { type: string, format: uri }
+        vytvoreno: { type: string, format: date-time }
+    Pokus:
+      type: object
+      properties:
+        idUdalosti: { type: string }
+        odberatelId: { type: string }
+        url: { type: string }
+        pokus: { type: integer, example: 1 }
+        stav: { type: string, enum: [doruceno, selhalo, odmitnuto] }
+        detail: { type: string, example: HTTP 200 }
+        cas: { type: string, format: date-time }
+    Chyba:
+      type: object
+      properties:
+        chyba:
+          type: object
+          properties:
+            kod: { type: string, enum: [NEPLATNY_VSTUP, NEPLATNY_JSON, DUPLICITA, NENALEZENO, CHYBA_SERVERU] }
+            zprava: { type: string }
+            existujiciId: { type: string, description: Jen u DUPLICITA – id dřívějšího hlášení }
+  responses:
+    Chyba400:
+      description: Neplatný vstup nebo rozbitý JSON
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Chyba' }
+          example:
+            chyba: { kod: NEPLATNY_VSTUP, zprava: Pole lat musí být číslo od -90 do 90. }

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projekt א – Hlášení pokémonů</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Projekt א – Hlášení divokých pokémonů</h1>
+  <p>Nahlas nalezeného pokémona. Server zkontroluje, jestli už ho někdo nenahlásil, a pošle webhook všem odběratelům.</p>
+
+  <section>
+    <h2>Nové hlášení</h2>
+    <form id="formular">
+      <label>Zeměpisná šířka (lat) <input id="lat" type="number" step="any" value="50.0815" required></label>
+      <label>Zeměpisná délka (lng) <input id="lng" type="number" step="any" value="14.4280" required></label>
+      <label>Popis <input id="popis" type="text" placeholder="např. Pikachu u lavičky" required></label>
+      <button type="button" id="mojePoloha">Moje poloha</button>
+      <button type="submit">Nahlásit pokémona</button>
+    </form>
+    <p id="vysledek"></p>
+  </section>
+
+  <section>
+    <h2>Nahlášení pokémoni</h2>
+    <ul id="seznamHlaseni"></ul>
+  </section>
+
+  <section>
+    <h2>Odběratelé webhooků</h2>
+    <ul id="seznamOdberatelu"></ul>
+  </section>
+
+  <section>
+    <h2>Historie doručení</h2>
+    <table>
+      <thead><tr><th>Čas</th><th>Událost</th><th>Komu</th><th>Pokus</th><th>Stav</th></tr></thead>
+      <tbody id="historie"></tbody>
+    </table>
+  </section>
+
+  <p><a href="/docs/api">Dokumentace API (Swagger UI)</a> · <a href="/docs/kontrakt.md">Kontrakt s Projektem ב</a></p>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "projekt-alpha-webhook",
+  "version": "1.0.0",
+  "description": "Projekt א – hlášení divokých pokémonů, rozesílá webhooky odběratelům",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "marked": "^15.0.12",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projekt ב – Pokémoni v okolí</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Projekt ב – Nejbližší pokémoni</h1>
+  <p id="spojeni" class="odpojeno">Připojuji se…</p>
+  <p id="alpha"></p>
+
+  <section>
+    <h2>Kde jsem</h2>
+    <form id="formular">
+      <label>lat <input id="lat" type="number" step="any" value="50.0815"></label>
+      <label>lng <input id="lng" type="number" step="any" value="14.4280"></label>
+      <label>Okruh (km) <input id="okruh" type="number" step="0.1" min="0.1" max="100" value="5"></label>
+      <button type="button" id="mojePoloha">Moje poloha</button>
+      <button type="submit">Hledat</button>
+    </form>
+    <p id="chyba" class="chyba"></p>
+  </section>
+
+  <section>
+    <h2>Pokémoni v okolí (od nejbližšího)</h2>
+    <ol id="seznam"></ol>
+  </section>
+
+  <p><a href="/docs/websocket.md">Dokumentace WebSocketu</a> · <a href="/docs/kontrakt.md">Kontrakt s Projektem א</a></p>
+
+  <script src="app.js"></script>
+</body>
+</html>

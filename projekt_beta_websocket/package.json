@@ -1,0 +1,15 @@
+{
+  "name": "projekt-beta-websocket",
+  "version": "1.0.0",
+  "description": "Projekt ב – nejbližší pokémoni v reálném čase přes WebSocket",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "marked": "^15.0.12",
+    "ws": "^8.18.0"
+  }
+}
